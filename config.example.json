@@ -1,0 +1,10 @@
+{
+  "aw_url": "http://127.0.0.1:5600",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "days_window": 32,
+  "sync_dirs": [],
+  "aw_sync_bin": "",
+  "device_aliases": {},
+  "open_browser": true
+}

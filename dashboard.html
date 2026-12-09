@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时间流 · 个人时间看板</title>
+<style>
+:root{color-scheme:light;--ink:#152c27;--muted:#576b63;--line:#dce6df;--green:#147458;--paper:#f4f7f2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC",sans-serif}
+main{max-width:1220px;margin:auto;padding:34px 28px 72px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;font-weight:720}
+small,.muted{color:var(--muted)}
+.brand{letter-spacing:.18em}
+.pill{background:#dceee3;color:#235e46;border-radius:99px;padding:6px 12px;font-size:12px}
+.hero{background:radial-gradient(ellipse at 85% 5%,#287c61,transparent 60%),#123c31;color:white;padding:32px;border-radius:25px;display:flex;justify-content:space-between;align-items:end;gap:24px}
+.hero small{color:#c6e4d8}
+.hero h1{font-size:clamp(28px,5vw,53px);letter-spacing:-.06em;margin:2px 0}
+.hero p{margin:0;color:#d6ebe3}
+.hero strong{display:block;font-size:31px;line-height:1.25;white-space:nowrap}
+.hero .totals{min-width:0}
+.control,.control-group,.chart-controls,.rank-heading{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.control{margin:20px 0 10px;gap:10px 16px}
+.control .state{margin-left:auto}
+.state[data-syncing=true]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:10px;padding:7px 11px;min-width:0;max-width:100%}
+button{cursor:pointer}
+button:disabled{opacity:.48;cursor:default}
+button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.control-group{gap:5px}
+.control button,.control input{font-size:13px}
+.noise-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:16px}
+.switch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:620}
+.switch input{appearance:none;width:34px;height:20px;margin:0;padding:0;border-radius:20px;background:#e2ebe4;position:relative;cursor:pointer}
+.switch input::after{content:"";width:12px;height:12px;background:#748b7d;border-radius:50%;position:absolute;left:3px;top:3px}
+.switch input:checked{background:var(--green);border-color:var(--green)}
+.switch input:checked::after{left:17px;background:white}
+.ignore-manager{width:100%}
+.ignore-manager summary{width:fit-content;cursor:pointer;color:#315e4d;font-size:13px}
+.ignore-panel{max-width:670px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:white;margin-top:6px}
+.ignore-panel form,.ignore-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ignore-panel input{flex:1 1 170px}
+.ignore-items{margin:8px 0}
+.ignore-items button{font-size:12px;padding:3px 8px;background:#eef5ef;overflow-wrap:anywhere}
+.cards,.ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.card,section{background:white;border:1px solid var(--line);border-radius:17px;padding:19px}
+.card{min-width:0;overflow-wrap:anywhere}
+.card strong{display:block;font-size:28px}
+.card .dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:8px}
+section{margin-top:16px;min-width:0}
+h2{margin:0;font-size:19px}
+p{margin:6px 0 14px}
+.empty{padding:26px}
+.attention-grid{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.attention-card{flex:1 1 180px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
+.attention-card h3{margin:0;font-size:14px;font-weight:650}
+.attention-card strong{display:block;margin:4px 0;color:#235e46;font-size:clamp(17px,2vw,23px);font-variant-numeric:tabular-nums}
+.attention-card small,.attention-note{display:block}
+.phone-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:12px}
+.phone-panel{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
+.phone-panel h3{margin:0;font-size:15px}
+.phone-panel p{margin:4px 0 10px}
+.phone-list{list-style:none;margin:0;padding:0}
+.phone-list li{padding:7px 0;border-top:1px solid var(--line)}
+.phone-slot-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:13px}
+.phone-list small{display:block}
+.phone-list .bar{margin:4px 0;background:#e5eee8}
+.phone-list .bar i{background:linear-gradient(90deg,#a7d0b8,#a9c8da)}
+.chart-controls{margin-bottom:12px}
+#time-section{--lane-label:96px;--lane-gap:9px}
+.axis{position:relative;height:20px;margin-left:calc(var(--lane-label) + var(--lane-gap));color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.lane{display:grid;grid-template-columns:var(--lane-label) minmax(0,1fr);gap:var(--lane-gap);align-items:center;margin:9px 0}
+.track{height:28px;background:#eef4ef;position:relative;cursor:crosshair}
+.track i,.track .gridline{position:absolute;height:100%;top:0}
+.track .gridline{width:1px;background:#cdded3;z-index:2;pointer-events:none;transform:translateX(-50%)}
+.track .gridline:first-of-type{transform:none}
+.track .gridline:last-of-type{transform:translateX(-100%)}
+.track .mark.dimmed{opacity:.21}
+.track .mark.highlighted{z-index:3;box-shadow:inset 0 0 0 1px #102d24,0 0 2px #102d24}
+.track .web-mark{z-index:4;background:#173f33;box-shadow:inset 0 0 0 1px #fcfff9;min-width:2px;pointer-events:none}
+.track .cursor{z-index:5;width:2px;background:#172e26;pointer-events:none}
+.detail{margin:12px 0 0;padding:10px 13px;border-radius:9px;background:#eef5ef;color:#294d40;overflow-wrap:anywhere}
+#highlight-status{margin-top:8px;overflow-wrap:anywhere}
+.split{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:22px;align-items:center;margin-top:16px}
+.donut{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#edf2ee}
+.donut-center{width:69%;height:69%;display:grid;place-content:center;text-align:center;background:white;border-radius:50%;padding:6px}
+.donut-center strong{font-size:clamp(14px,2.4vw,21px)}
+.legend-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:9px;align-items:center;padding:6px 0;border-bottom:1px solid #edf2ee;font-variant-numeric:tabular-nums}
+.legend-row i{width:10px;height:10px;border-radius:50%}
+.legend-row span:nth-child(2){overflow-wrap:anywhere}
+.rank-heading{justify-content:space-between;margin:18px 0 0}
+.rank-heading input{width:min(100%,290px)}
+.rank-hint{margin:4px 0 0}
+.row{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(28px,1fr) max-content;align-items:center;gap:8px;width:100%;border:0;border-radius:7px;background:transparent;padding:5px 0;text-align:left;font-size:13px}
+.row:hover:not(div){background:#eef5ef}
+.row[aria-pressed=true]{background:#dceee3;color:#174a36}
+.row .rank-name{overflow-wrap:anywhere;min-width:0;line-height:1.3}
+.row .rank-time{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#web .row{grid-template-columns:minmax(0,1.25fr) minmax(28px,2fr) max-content}
+.bar{height:7px;border-radius:9px;background:#edf2ee;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.trend-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px;color:var(--muted);font-size:12px}
+.trend-key span::before{content:"";display:inline-block;vertical-align:middle;width:15px;margin-right:6px;border-top:1px dotted #7c9588}
+.trend-key span:first-child::before{border-top:1px dashed #315e4d}
+.trend,.trend-axis{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr))}
+.trend{position:relative;height:140px;background:#f1f6f2;border-radius:7px 7px 0 0}
+.trend-line{position:absolute;left:0;right:0;border-top:1px dotted #7c9588;z-index:1;pointer-events:none}
+.trend-line.average{border-top:1px dashed #315e4d}
+.trend-day{display:flex;align-items:end;justify-content:center;min-width:0;padding:0 2px;background:transparent;border:0;border-radius:3px}
+.trend-day:focus-visible{position:relative;z-index:2;outline-offset:-2px}
+.trend-day i{width:100%;max-width:58px;border-radius:4px 4px 0 0;background:#69a88e;pointer-events:none}
+.trend-day:hover,.trend-day[aria-pressed=true]{background:#e0ede4}
+.trend-day[aria-pressed=true] i{background:#147458}
+.trend-axis{min-height:21px;text-align:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trend-axis span{line-height:1.35;padding-top:4px;white-space:nowrap}
+.trend-axis .month-date{justify-self:center}
+.trend-axis .month-date:first-child{justify-self:start}
+.trend-axis .month-date:last-child{justify-self:end}
+.trend-detail{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.trend-detail button{font-size:13px;padding:4px 9px}
+footer{margin-top:18px;color:var(--muted)}
+dialog{width:min(94vw,580px);max-height:94vh;border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:#102d24aa}
+.dialog-heading,.dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dialog-actions{margin-top:12px}
+.dialog-actions button{background:var(--green);color:white}
+#report-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:66vh;margin:12px auto 0;border-radius:10px}
+#copy-text{display:block;width:100%;min-height:12rem;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+@media(max-width:720px){.ranks,.phone-insights-grid{grid-template-columns:minmax(0,1fr)}.control .state{margin-left:0}.card{padding:12px}.card strong{font-size:22px}}
+@media(max-width:520px){
+  main{padding:18px 12px 40px}
+  .hero{flex-direction:column;align-items:start;padding:20px;gap:13px}
+  .hero strong{font-size:27px}
+  .cards{grid-template-columns:1fr;gap:6px}
+  section{padding:14px}
+  #time-section{--lane-label:64px;--lane-gap:7px}
+  .lane{font-size:13px}
+  .axis{font-size:9px}
+  .split{grid-template-columns:1fr;gap:12px}
+  .donut{width:min(190px,100%);justify-self:center}
+  .trend-day{padding:0 1px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">◉ 时间流</span><span class="pill" id="mode-pill">本机私密看板</span></header>
+<div class="hero">
+  <div><small>个人数字活动 <span id="timezone-name"></span></small><h1>时间都去哪了？</h1><p>时间难以掌控，就先看见它的去向。</p></div>
+  <div class="totals"><small>跨设备去重 · 原始记录</small><strong id="union">—</strong><small id="effective" hidden></small></div>
+</div>
+<div class="control">
+  <div class="control-group" role="group" aria-label="统计周期"><button data-days="1" aria-pressed="true">Day</button><button data-days="7" aria-pressed="false">Week</button><button data-days="30" aria-pressed="false">Month</button></div>
+  <div class="control-group" role="group" aria-label="统计截止日期">
+    <input id="date" type="date" aria-label="统计截止日期">
+    <button id="previous" disabled>‹ 前一天</button><button id="today" disabled>今天</button><button id="next" disabled>后一天 ›</button>
+  </div>
+  <button id="refresh">刷新</button><button id="demo-toggle">演示模式</button>
+  <button id="report" disabled>导出战报卡片</button><button id="copy-ai" disabled>复制给 AI 诊断</button>
+  <small id="action-status" role="status"></small><small class="state" id="state" role="status">正在读取本机记录…</small>
+</div>
+<div class="noise-tools">
+  <label class="switch"><input id="filter-noise" type="checkbox" role="switch">过滤系统噪音</label>
+  <small id="noise-status" role="status"></small>
+  <details class="ignore-manager"><summary>管理忽略列表</summary>
+    <div class="ignore-panel">
+      <small>默认忽略</small><p id="default-ignores"></p>
+      <form id="ignore-form"><input id="ignore-name" placeholder="应用名称或域名" aria-label="新增忽略项" maxlength="200" required><button>添加</button></form>
+      <div id="ignore-items" class="ignore-items"></div>
+      <small id="ignore-status" role="status"></small>
+    </div>
+  </details>
+</div>
+<section id="empty" class="empty" hidden>
+  <h2 id="empty-title"></h2><p class="muted" id="empty-message"></p><button id="recent" hidden>回到最近有记录的一天</button><button id="demo-entry" hidden>进入演示模式</button>
+</section>
+<div class="cards" id="cards" hidden></div>
+<section id="time-section" hidden><h2 id="chart-title" tabindex="-1">设备时间线</h2><p class="muted" id="chart-note"></p>
+  <div class="chart-controls" id="zoom-controls"><select id="zoom" aria-label="时间轴查看范围"><option value="0">全天</option><option value="1">00:00–04:00</option><option value="2">04:00–08:00</option><option value="3">08:00–12:00</option><option value="4">12:00–16:00</option><option value="5">16:00–20:00</option><option value="6">20:00–24:00</option></select></div>
+  <div id="chart"></div><p class="detail" id="detail" aria-live="polite"></p><small id="highlight-status" role="status" hidden></small>
+</section>
+<div id="results" hidden>
+  <section><h2>时间花在了哪些应用？</h2><p class="muted" id="share-note"></p><select id="device-share" aria-label="选择占比设备"><option value="all">全部设备</option></select><div id="share" class="split"></div></section>
+  <div class="rank-heading"><h2>应用与网站排行</h2><input id="rank-search" type="search" placeholder="搜索应用或网站" aria-label="搜索应用或网站"></div>
+  <p class="muted rank-hint" id="rank-hint">点击排行可高亮时间线，再点一次取消。</p>
+  <div class="ranks" id="ranks"></div>
+  <section><h2>网站排行</h2><p class="muted">只计与电脑前台浏览器活动重合的网页时段。</p><div id="web"></div></section>
+</div>
+<section id="attention" aria-labelledby="attention-title" hidden>
+  <h2 id="attention-title">专注与分心</h2>
+  <div class="attention-grid">
+    <div class="attention-card" data-mobile><h3>摸手机次数</h3><strong id="pickup-count"></strong><small id="pickup-devices"></small></div>
+    <div class="attention-card" data-mobile><h3>不到 1 分钟的短看</h3><strong id="brief-pickups"></strong></div>
+    <div class="attention-card" data-desktop><h3>最长连续专注</h3><strong id="focus-longest"></strong><small id="focus-detail"></small><small id="focus-average"></small></div>
+    <div class="attention-card" data-mobile data-desktop><h3>用电脑时看手机</h3><strong id="interrupt-count"></strong><small>电脑使用期间顺手看手机</small></div>
+    <div class="attention-card"><h3>白天零屏幕恢复空档</h3><strong id="recovery-time"></strong><small id="recovery-detail"></small></div>
+  </div>
+  <p class="muted" id="no-phones" hidden>尚未同步手机设备。</p>
+  <small class="attention-note">按原始记录统计，保留桌面亮屏。手机间隔超 60 秒算新一次摸手机；电脑同应用间隔 15 秒内合并，被手机打断即切分。</small>
+  <div class="phone-insights-grid" data-mobile>
+    <div class="phone-panel">
+      <h3>分时段手机分布</h3>
+      <p><small>各手机用时相加，含桌面亮屏。</small></p>
+      <ul id="phone-slots" class="phone-list"></ul>
+    </div>
+    <div class="phone-panel" data-desktop>
+      <h3>用电脑时最常拉走你的手机 App Top 5</h3>
+      <p><small>每次摸手机归给用时最长的非桌面 App，耗时按整次计算。</small></p>
+      <small id="no-interruptions" hidden>这段时间没有边用电脑边看手机的记录。</small>
+      <ol id="interrupt-apps" class="phone-list"></ol>
+    </div>
+  </div>
+</section>
+<footer>电脑活动统计使用可用的离开记录。屏幕活动仅反映设备使用时长。刷新会导入本机已收到的同步数据。</footer>
+</main>
+<dialog id="report-dialog" aria-labelledby="report-title">
+  <div class="dialog-heading"><h2 id="report-title">战报预览</h2><form method="dialog"><button>关闭</button></form></div>
+  <canvas id="report-canvas" width="1080" height="1440" aria-label="时间流战报卡片预览"></canvas>
+  <div class="dialog-actions"><label><input id="hide-apps" type="checkbox"> 隐私脱敏：隐藏具体应用名称</label><button id="download-report">下载 PNG</button></div>
+</dialog>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <div class="dialog-heading"><h2 id="copy-title">复制给 AI 诊断</h2><form method="dialog"><button>关闭</button></form></div>
+  <p>文本已选中，可按 Ctrl/Cmd+C 或使用系统复制菜单。</p>
+  <textarea id="copy-text" aria-label="AI 诊断 Markdown" readonly></textarea>
+</dialog>
+<script>
+const byId = id => document.getElementById(id);
+let devices = [], desktop;
+const day = 86400, hour = 3600;
+const demoMode = new URLSearchParams(location.search).getAll('demo').some(value => value === '1' || value === 'true');
+const node = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:cls ?? ''});
+const offset = () => dataset.meta.timezone_offset_seconds;
+const local = stamp => new Date((stamp + offset())*1000).toISOString();
+const dateOf = stamp => local(stamp).slice(0,10);
+const dateStart = date => Date.parse(date+'T00:00:00Z')/1000 - offset();
+const keyOf = name => name.trim().toLowerCase();
+const defaultIgnores = ['127.0.0.1','localhost','Google Play 服务','loginwindow'];
+const defaultIgnoreKeys = defaultIgnores.map(keyOf);
+const storageKey = 'timeflow-dashboard.noise';
+let preferences = { enabled:false, custom:[] };
+try {
+  const saved = demoMode ? null : JSON.parse(localStorage.getItem(storageKey));
+  if (saved) preferences = {
+    enabled:saved.enabled === true,
+    custom:Array.isArray(saved.custom) ? saved.custom.filter(name => typeof name === 'string' && name.trim()) : []
+  };
+} catch {}
+let days = 1, dataset, signature, latestDate, currentView, highlight, selectedTrendDate;
+
+function duration(seconds){
+  if (seconds <= 0) return '0 秒';
+  if (seconds < 1) return '<1 秒';
+  if (seconds < 60) return Math.floor(seconds)+' 秒';
+  const minutes = Math.round(seconds/60);
+  return minutes >= 60 ? Math.floor(minutes/60)+' 小时 '+minutes%60+' 分' : minutes+' 分';
+}
+function normalize(rows) {
+  const marks = rows.flatMap(([a,b,name],index) => b>a ? [[a,index,[a,name]],[b,index,null]] : []).sort((a,b)=>a[0]-b[0]);
+  const active=new Map(), output=[];
+  let previous;
+  for(const [stamp,index,value] of marks){
+    if(active.size && stamp>previous){
+      const selected=[...active.values()].reduce((left,right)=>right[0]>=left[0]?right:left);
+      const last=output.at(-1);
+      if(last && last[1]===previous && last[2]===selected[1]) last[1]=stamp;
+      else output.push([previous,stamp,selected[1]]);
+    }
+    if(value) active.set(index,value); else active.delete(index);
+    previous=stamp;
+  }
+  return output;
+}
+function intersect(left,right){
+  let i=0,j=0;const output=[];
+  while(i<left.length && j<right.length){
+    const [a,b]=left[i], [c,d,name]=right[j];
+    if(Math.min(b,d)>Math.max(a,c)) output.push([Math.max(a,c),Math.min(b,d),name]);
+    if(b<=d)i++;else j++;
+  }
+  return output;
+}
+const sum = rows => rows.reduce((total,[a,b])=>total+b-a,0);
+function combinedApps(groups){
+  const names=new Map([['wechat','微信'],['weixin','微信'],['chrome','Google Chrome'],['google chrome','Google Chrome']]);
+  const marks=devices.flatMap(({id:key})=>groups[key].flatMap(([start,end,app])=>{
+    const label=names.get(app.trim().toLowerCase())||app.trim();
+    return [[start,label,1],[end,label,-1]];
+  })).sort((left,right)=>left[0]-right[0]);
+  const active=new Map(), output=[];
+  let previous;
+  for(const [stamp,label,change] of marks){
+    if(active.size && stamp>previous){
+      output.push([previous,stamp,active.size===1?active.keys().next().value:'同时使用不同应用']);
+    }
+    const count=(active.get(label)||0)+change;
+    if(count)active.set(label,count);else active.delete(label);
+    previous=stamp;
+  }
+  return output;
+}
+function share(rows){
+  const target=byId('share');target.replaceChildren();
+  const total=sum(rows);
+  if(!total){target.append(node('small','所选设备没有有效活动'));return;}
+  const totals=rankedTotals(rows);
+  const overlap=totals.find(([name]) => name === '同时使用不同应用')?.[1];
+  const ranked=totals.filter(([name]) => name !== '同时使用不同应用'), top=ranked.slice(0,5);
+  if(overlap)top.push(['同时使用不同应用',overlap]);
+  if(ranked.length>5)top.push(['其他应用',ranked.slice(5).reduce((acc,item)=>acc+item[1],0)]);
+  const colors=['#147458','#5764ad','#c0783a','#348c91','#906098','#72848f','#9ca9a3'];
+  const donut=node('div','','donut'),center=node('div','','donut-center'),legend=node('div');
+  let position=0;
+  const stops=top.map(([name,seconds],index)=>{
+    const percent=seconds/total*100,next=position+percent,color=colors[index];
+    const row=node('div','','legend-row'), dot=node('i');dot.style.background=color;
+    row.append(dot,node('span',name),node('small',duration(seconds)),node('strong',percent.toFixed(1)+'%'));legend.append(row);
+    const stop=color+' '+position+'% '+next+'%';position=next;return stop;
+  });
+  donut.style.background='conic-gradient('+stops.join(',')+')';
+  center.append(node('small','统计用时'),node('strong',duration(total)));donut.append(center);target.append(donut,legend);
+}
+const usageUnion = groups => normalize(devices.flatMap(({id:key}) => groups[key].map(([a,b]) => [a,b,'active'])));
+
+function generateDemo() {
+  // A fixed local calendar makes every screenshot and comparison reproducible.
+  const now = Date.UTC(2026,8,30,23,30)/1000;
+  const latest = Math.floor(now/day)*day;
+  let seed = 41853;
+  const random = limit => {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    return Math.floor(seed/4294967296*limit);
+  };
+  const groups = {desktop:[], pixel_9:[], afk:[], web:[]};
+  const sites = ['github.com','docs.python.org','youtube.com','developer.mozilla.org','figma.com'];
+  const apps = ['微信','短视频','阅读','社交动态','地图','系统桌面'];
+  for (let i = 0; i < 30; i++) {
+    const base = latest-(29-i)*day;
+    const weekend = [0,6].includes(new Date(base*1000).getUTCDay());
+    const windows = weekend
+      ? [[570+random(44),703],[850+random(38),965+random(51)],[1220,1290+random(60)]]
+      : [[490+random(50),716+random(19)],[807+random(36),1065+random(26)],[1180+random(33),1280+random(65)]];
+    let previous = base;
+    for (const [from,to] of windows) {
+      const start = base+from*60, end = base+to*60;
+      groups.afk.push([previous,start,'afk'],[start,end,'not-afk']);
+      previous = end;
+      const desktopApps = ['VS Code','Google Chrome','Terminal','Notes','Figma'];
+      let appIndex = random(desktopApps.length);
+      for (let cursor = start; cursor < end;) {
+        const app = desktopApps[appIndex];
+        const stop = Math.min(end,cursor+(24+random(61))*60);
+        groups.desktop.push([cursor,stop,app]);
+        if (app === 'Google Chrome') {
+          const pivot = cursor+Math.floor((stop-cursor)*.62);
+          const site = random(sites.length);
+          if (pivot > cursor) groups.web.push([cursor,pivot,sites[site]]);
+          groups.web.push([pivot,stop,sites[(site+1)%sites.length]]);
+        }
+        cursor = stop;
+        appIndex = (appIndex+1+random(desktopApps.length-1))%desktopApps.length;
+      }
+    }
+    groups.afk.push([previous,base+day,'afk']);
+    const phoneWindows = [[430,windows[0][0]],...windows,[1120,1154],[1360,1380]];
+    phoneWindows.sort((a,b) => a[0]-b[0]);
+    for (const [from,to] of phoneWindows) {
+      const end = base+to*60;
+      for (let start = base+(from+4+random(8))*60; start < end; start += (8+random(37))*60) {
+        const length = random(3) ? 12+random(47) : 90+random(300);
+        const stop = Math.min(end,start+length);
+        groups.pixel_9.push([start,Math.min(start+5,stop),'系统桌面']);
+        if (stop > start+5) groups.pixel_9.push([start+5,stop,apps[random(apps.length-1)]]);
+      }
+    }
+  }
+  groups.afk.at(-1)[1] = now;
+  return {
+    now:new Date(now*1000).toISOString(),
+    meta:{timezone_offset_seconds:0, timezone_name:'UTC', devices:[
+      {id:'desktop',label:'Desktop',kind:'desktop',color:'#147458'},
+      {id:'pixel_9',label:'Pixel 9',kind:'mobile',color:'#5764ad'}
+    ]},
+    groups
+  };
+}
+
+function recoveryGaps(original, periodStart, periodDays, now) {
+  const gaps = [];
+  let activeDays = 0, index = 0;
+  for (let i = 0; i < periodDays; i++) {
+    const midnight = periodStart+i*day;
+    const start = midnight+7*hour, end = Math.min(midnight+23*hour,now);
+    if (end <= start) break;
+    const before = gaps.length;
+    let cursor = start;
+    while (index < original.length && original[index][1] <= cursor) index++;
+    for (let j = index; j < original.length && original[j][0] < end; j++) {
+      const [a,b] = original[j];
+      if (a-cursor >= 20*60) gaps.push([cursor,a]);
+      cursor = Math.max(cursor,b);
+    }
+    if (end-cursor >= 20*60) gaps.push([cursor,end]);
+    if (gaps.length > before) activeDays++;
+  }
+  return {seconds:sum(gaps), count:gaps.length, activeDays, longest:longestInterval(gaps)};
+}
+
+const longestInterval = rows => rows.reduce((best,row) =>
+  !best || row[1]-row[0] > best[1]-best[0] ? row : best,null);
+
+function recoveryLabels(recovery, periodDays) {
+  const {seconds,count,activeDays,longest} = recovery;
+  if (periodDays > 1) return [
+    '日均 '+duration(seconds/periodDays), '共 '+count+' 段 · '+activeDays+'/'+periodDays+' 天有恢复空档'
+  ];
+  const detail = longest ? ' · 最长 '+local(longest[0]).slice(11,16)+'–'+local(longest[1]).slice(11,16)
+    +' ('+duration(longest[1]-longest[0])+')' : '';
+  return [duration(seconds),'共 '+count+' 段'+detail];
+}
+
+const browserName = /^(?:(?:google )?chrome(?: (?:stable|beta|dev|canary))?|chromium(?: browser)?|(?:mozilla )?firefox(?: (?:developer edition|nightly|esr))?|(?:microsoft )?edge|msedge|brave(?: browser)?|arc|safari(?: technology preview)?|opera(?: gx)?|vivaldi|waterfox)(?:\.exe)?$/i;
+const foregroundBrowser = rows => rows.filter(([, ,app]) => browserName.test(app.trim().replace(/[-_]+/g,' ')));
+const desktopRows = groups => desktop ? groups[desktop.id] : [];
+function activeDesktop(rows, afk) {
+  return dataset.groups.afk.length ? intersect(afk.filter(row => row[2] === 'not-afk'),rows) : rows;
+}
+
+function subtract(rows, exclusions) {
+  const result = [];
+  let index = 0;
+  for (const [start,end,name] of rows) {
+    let cursor = start;
+    while (index < exclusions.length && exclusions[index][1] <= start) index++;
+    for (let i = index; i < exclusions.length && exclusions[i][0] < end; i++) {
+      const [a,b] = exclusions[i];
+      if (a > cursor) result.push([cursor,a,name]);
+      cursor = Math.max(cursor,b);
+    }
+    if (cursor < end) result.push([cursor,end,name]);
+  }
+  return result;
+}
+
+function collectView(start, end) {
+  const clip = rows => rows.filter(([a,b]) => a < end && b > start)
+    .map(([a,b,name]) => [Math.max(a,start),Math.min(b,end),name]);
+  const raw = Object.fromEntries(Object.entries(dataset.groups).map(([key,rows]) => [key,normalize(clip(rows))]));
+  if (desktop) raw[desktop.id] = activeDesktop(raw[desktop.id],raw.afk);
+  const original = usageUnion(raw);
+  const web = intersect(foregroundBrowser(desktopRows(raw)),raw.web);
+  if (!preferences.enabled) return { raw, groups:raw, web, combined:original, original, removed:[] };
+
+  const names = [...defaultIgnoreKeys,...preferences.custom.map(keyOf)];
+  const ignores = new Set(names);
+  const removed = [];
+  const groups = Object.fromEntries(devices.map(({id:key}) => [key,raw[key].filter(row => {
+    if (!ignores.has(keyOf(row[2]))) return true;
+    removed.push(row);
+    return false;
+  })]));
+  const retainedWeb = intersect(foregroundBrowser(desktopRows(groups)),raw.web);
+  const ignoredWeb = retainedWeb.filter(([, ,domain]) => {
+    const label = keyOf(domain);
+    return names.some(name => label === name || label.endsWith('.'+name));
+  });
+  if (desktop) groups[desktop.id] = subtract(groups[desktop.id],ignoredWeb);
+  removed.push(...ignoredWeb);
+  const filteredWeb = intersect(foregroundBrowser(desktopRows(groups)),raw.web);
+  return { raw, groups, web:filteredWeb, combined:usageUnion(groups), original, removed };
+}
+
+function phoneSessions(rows) {
+  const sessions = [];
+  for (const [start,end,name] of rows) {
+    let session = sessions.at(-1);
+    if (session && start-session[1] <= 60) session[1] = end;
+    else {
+      session = [start,end,'phone',new Map()];
+      sessions.push(session);
+    }
+    const apps = session[3], app = phoneAppName(name);
+    apps.set(app,(apps.get(app)||0)+end-start);
+  }
+  return sessions;
+}
+
+const phoneDesktop = '系统桌面';
+function phoneAppName(name) {
+  const key = keyOf(name);
+  return /^(?:桌面|系统桌面|system launcher|launcher|com\.[a-z0-9_.]+\.launcher(?:3)?)$/.test(key)
+    ? phoneDesktop : name.trim();
+}
+
+function uninterruptedDesktop(raw, pickups) {
+  const merged = [];
+  for (const [start,end,name] of desktopRows(raw)) {
+    const last = merged.at(-1);
+    if (last && last[2] === name && start-last[1] <= 15) last[1] = end;
+    else merged.push([start,end,name]);
+  }
+  return subtract(activeDesktop(merged,raw.afk),normalize(pickups));
+}
+
+function overlappingPickups(sessions, desktopActivity) {
+  let index = 0;
+  return sessions.filter(([start,end]) => {
+    while (index < desktopActivity.length && desktopActivity[index][1] <= start) index++;
+    return index < desktopActivity.length && desktopActivity[index][0] < end;
+  });
+}
+
+const phoneSlotLabels = ['深夜 00–03','凌晨 03–06','清晨 06–09','上午 09–12',
+  '中午 12–15','下午 15–18','傍晚 18–21','夜间 21–24'];
+
+function renderPhoneSlots(rows, periodStart) {
+  const slotLength = 3*hour;
+  const slots = phoneSlotLabels.map(() => ({seconds:0, apps:new Map()}));
+  for (const [start,end,name] of rows) {
+    const app = phoneAppName(name);
+    for (let cursor = start; cursor < end;) {
+      const index = Math.floor((cursor-periodStart)/slotLength);
+      const stop = Math.min(end,periodStart+(index+1)*slotLength);
+      const seconds = stop-cursor, slot = slots[index%slots.length];
+      slot.seconds += seconds;
+      slot.apps.set(app,(slot.apps.get(app)||0)+seconds);
+      cursor = stop;
+    }
+  }
+  const peak = Math.max(1,...slots.map(slot => slot.seconds));
+  byId('phone-slots').replaceChildren(...slots.map(({seconds,apps},index) => {
+    const item = node('li'), heading = node('div','','phone-slot-heading');
+    heading.append(node('strong',phoneSlotLabels[index]),node('span',duration(seconds)));
+    const bar = node('div','','bar'), fill = node('i');
+    bar.setAttribute('aria-hidden','true');
+    fill.style.width = seconds/peak*100+'%';
+    bar.append(fill);
+    const top = [...apps].sort((a,b) => b[1]-a[1]).slice(0,2);
+    item.append(heading,bar);
+    if (top.length) item.append(node('small',top.map(([app,time]) => app+' '+duration(time)).join(' · ')));
+    return item;
+  }));
+}
+
+function topInterruptApps(pickups) {
+  const totals = new Map();
+  for (const [start,end,,apps] of pickups) {
+    let app = phoneDesktop, longest = 0;
+    for (const [name,seconds] of apps) {
+      if (name !== phoneDesktop && seconds > longest) {
+        app = name;
+        longest = seconds;
+      }
+    }
+    const total = totals.get(app) || {count:0, seconds:0};
+    total.count++;
+    total.seconds += end-start;
+    totals.set(app,total);
+  }
+  return [...totals].sort((a,b) => b[1].count-a[1].count || b[1].seconds-a[1].seconds).slice(0,5);
+}
+
+function renderInterruptApps(top) {
+  byId('no-interruptions').hidden = !!top.length;
+  byId('interrupt-apps').replaceChildren(...top.map(([app,{count,seconds}]) => {
+    const item = node('li');
+    item.append(node('strong',app),node('small','打断 '+count+' 次 · 累计 '+focusDuration(seconds)
+      +' · 平均每次 '+attentionAverage.format(seconds/count/60)+' 分'));
+    return item;
+  }));
+}
+
+function focusDuration(seconds) {
+  if (seconds < 1) return duration(seconds);
+  const minutes = Math.floor(seconds/60);
+  const parts = [];
+  if (minutes >= 60) parts.push(Math.floor(minutes/60)+' 小时');
+  if (minutes%60) parts.push(minutes%60+' 分');
+  if (Math.floor(seconds)%60) parts.push(Math.floor(seconds)%60+' 秒');
+  return parts.join(' ');
+}
+
+const attentionAverage = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
+
+function attentionMetrics(raw) {
+  const phones = devices.filter(device => device.kind === 'mobile');
+  const sessions = phones.map(({id:key}) => phoneSessions(raw[key]));
+  const pickups = sessions.flat();
+  const brief = pickups.filter(([start,end]) => end-start < 60).length;
+  const interruptions = sessions.flatMap(rows => overlappingPickups(rows,desktopRows(raw)));
+  const focus = uninterruptedDesktop(raw,pickups);
+  return {phones,sessions,pickups,brief,interruptions,focus,longest:longestInterval(focus),
+    interruptApps:topInterruptApps(interruptions)};
+}
+
+function renderAttention(raw, periodStart, attention, recovery) {
+  const {phones,sessions,pickups,brief,interruptions,focus,longest,interruptApps} = attention;
+  byId('no-phones').hidden = !!phones.length;
+  document.querySelectorAll('[data-mobile], [data-desktop]').forEach(panel => {
+    panel.hidden = (panel.hasAttribute('data-mobile') && !phones.length)
+      || (panel.hasAttribute('data-desktop') && !desktop);
+  });
+  const periodCount = count => days === 1 ? count+' 次'
+    : '日均 '+attentionAverage.format(count/days)+' 次 · 共 '+count+' 次';
+  byId('pickup-count').textContent = periodCount(pickups.length);
+  byId('pickup-devices').textContent = phones.map(({label},i) => label+' '+sessions[i].length+' 次').join(' · ');
+  byId('brief-pickups').textContent = brief+' 次 · 占 '+(pickups.length ? Math.round(brief/pickups.length*100) : 0)+'%';
+  byId('interrupt-count').textContent = periodCount(interruptions.length);
+  renderPhoneSlots(phones.flatMap(({id:key}) => raw[key]),periodStart);
+  renderInterruptApps(interruptApps);
+
+  byId('focus-longest').textContent = longest ? focusDuration(longest[1]-longest[0]) : '—';
+  byId('focus-detail').textContent = longest ? focusLabel(longest) : '无连续电脑活动';
+  byId('focus-average').textContent = '平均每次 '+(focus.length ? focusDuration(sum(focus)/focus.length) : '—');
+  const [time,detail] = recoveryLabels(recovery,days);
+  byId('recovery-time').textContent = time;
+  byId('recovery-detail').textContent = detail;
+}
+
+function focusLabel([start,end,name]) {
+  const first = local(start), last = local(end);
+  const date = days === 1 ? '' : first.slice(5,10)+' ';
+  const endTime = last.slice(0,10) === first.slice(0,10) ? last.slice(11,16)
+    : days === 1 ? '24:00' : last.slice(5,16).replace('T',' ');
+  return desktop.label+' · '+name+' · '+date+first.slice(11,16)+'–'+endTime;
+}
+
+function renderRanks() {
+  if (!currentView) return;
+  const query = keyOf(byId('rank-search').value);
+  const ranks = byId('ranks'), web = byId('web');
+  ranks.replaceChildren();web.replaceChildren();
+  for (const {id:key,label,color} of devices) {
+    const panel = node('section');
+    panel.append(node('h2',label+' · 应用排行'));
+    ranking(currentView.groups[key],panel,color,'app',query,'此设备没有有效活动');
+    ranks.append(panel);
+  }
+  ranking(currentView.web,web,'#147458','web',query,'没有与前台浏览器重合的网站记录');
+  updateHighlight();
+}
+
+function ranking(rows,target,color,kind,query,emptyText) {
+  const top = rankedTotals(rows.filter(([, ,name]) => keyOf(name).includes(query))).slice(0,7);
+  if (!top.length) target.append(node('small',query?'没有匹配项':emptyText));
+  for (const [name,seconds] of top) {
+    const row = node(days === 1?'button':'div','','row');
+    const bar = node('span','','bar'), fill = node('i'), label = node('span',name,'rank-name');
+    label.title = name;
+    bar.setAttribute('aria-hidden','true');
+    fill.style.background = color;
+    fill.style.width = seconds/top[0][1]*100+'%';
+    bar.append(fill);
+    row.append(label,bar,node('span',duration(seconds),'rank-time'));
+    if (days === 1) {
+      row.dataset.kind = kind;
+      row.dataset.name = name;
+      row.onclick = () => {
+        highlight = matchesHighlight(kind,name) ? null : {kind,name};
+        updateHighlight();
+      };
+    }
+    target.append(row);
+  }
+}
+
+const matchesHighlight = (kind,name) => highlight?.kind === kind && keyOf(highlight.name) === keyOf(name);
+
+function updateHighlight() {
+  let visible = false;
+  for (const row of document.querySelectorAll('button.row')) {
+    row.setAttribute('aria-pressed',matchesHighlight(row.dataset.kind,row.dataset.name));
+  }
+  for (const mark of document.querySelectorAll('.track .mark')) {
+    const selected = matchesHighlight('app',mark.dataset.name);
+    mark.classList.toggle('dimmed',!!highlight && !selected);
+    mark.classList.toggle('highlighted',selected);
+    visible ||= selected;
+  }
+  for (const mark of document.querySelectorAll('.track .web-mark')) {
+    mark.hidden = !matchesHighlight('web',mark.dataset.name);
+    visible ||= !mark.hidden;
+  }
+  const status = byId('highlight-status');
+  status.hidden = !highlight || days !== 1;
+  status.textContent = status.hidden ? '' : highlight.name+(visible?' · 已高亮':' · 当前时间范围内没有对应片段');
+}
+
+function renderTimeline(start) {
+  const chart = byId('chart');
+  const zoom = Number(byId('zoom').value);
+  const span = zoom ? 4*hour : day;
+  const viewStart = start+(zoom ? (zoom-1)*span : 0);
+  const viewEnd = viewStart+span, end = start+day;
+  const timeLabel = stamp => stamp === end?'24:00':local(stamp).slice(11,16);
+  const percent = stamp => (stamp-viewStart)/span*100+'%';
+  const step = (zoom ? 1 : 4)*hour;
+  const ticks = Array.from({length:span/step+1},(_,i) => viewStart+i*step);
+  const axis = node('div','','axis');
+  for (const tick of ticks) {
+    const label = node('span',timeLabel(tick));
+    label.style.left = percent(tick);
+    axis.append(label);
+  }
+  chart.append(axis);
+  for (const {id:key,label,color} of devices) {
+    const rows = currentView.groups[key], websites = key === desktop?.id ? currentView.web : [];
+    const lane = node('div','','lane'), track = node('div','','track');
+    for (const tick of ticks) {
+      const line = node('span','','gridline');
+      line.style.left = percent(tick);
+      track.append(line);
+    }
+    function plot(events, type) {
+      for (const [a,b,name] of events) {
+        const left = Math.max(a,viewStart), right = Math.min(b,viewEnd);
+        if (right <= left) continue;
+        const mark = node('i','',type);
+        mark.dataset.name = name;
+        mark.style.left = percent(left);
+        mark.style.width = (right-left)/span*100+'%';
+        if (type === 'mark') mark.style.background = color;
+        else mark.hidden = true;
+        mark.title = name+' · '+timeLabel(a)+'–'+timeLabel(b);
+        track.append(mark);
+      }
+    }
+    plot(rows,'mark');
+    plot(websites,'web-mark');
+    let selected = .5;
+    function inspect(fraction) {
+      selected = Math.min(.999999,Math.max(0,fraction));
+      chart.querySelector('.cursor')?.remove();
+      const cursor = node('i','','cursor');
+      cursor.style.left = selected*100+'%';
+      track.append(cursor);
+      const stamp = viewStart+selected*span;
+      const event = rows.find(([a,b]) => a <= stamp && stamp < b);
+      const website = websites.find(([a,b]) => a <= stamp && stamp < b);
+      byId('detail').textContent = event
+        ? [label,event[2],website?.[2],timeLabel(event[0])+'–'+timeLabel(event[1]),duration(event[1]-event[0])].filter(Boolean).join(' · ')
+        : label+' · '+timeLabel(stamp)+' · 没有使用记录';
+    }
+    track.tabIndex = 0;
+    track.setAttribute('role','button');
+    track.setAttribute('aria-label',label+' 时间条，回车查看，方向键移动');
+    track.onclick = event => {
+      const box = track.getBoundingClientRect();
+      inspect((event.clientX-box.left)/box.width);
+    };
+    track.onkeydown = event => {
+      if (!['Enter',' ','ArrowLeft','ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const delta = {ArrowLeft:-300,ArrowRight:300}[event.key] || 0;
+      inspect(selected+delta/span);
+    };
+    lane.append(node('span',label),track);
+    chart.append(lane);
+  }
+}
+
+function renderTrend(start, combined) {
+  const chart = byId('chart');
+  const trend = node('div','','trend'), axis = node('div','','trend-axis'), key = node('div','','trend-key');
+  const stamps = Array.from({length:days},(_,i) => start+i*day);
+  const values = stamps.map(a => sum(intersect([[a,a+day]],combined)));
+  const peak = Math.max(...values), scale = peak/.9;
+  const average = sum(combined)/days;
+  const summary = node('div','','detail trend-detail'), summaryText = node('span','点按日期查看用时。');
+  const drill = node('button','查看该日 Day');
+  drill.hidden = true;
+  drill.onclick = () => {
+    setDate(selectedTrendDate,1);
+    byId('chart-title').focus();
+  };
+  summaryText.setAttribute('role','status');
+  summary.append(summaryText,drill);
+  trend.style.setProperty('--days',days);
+  axis.style.setProperty('--days',days);
+  axis.setAttribute('aria-hidden','true');
+  key.append(node('span','日均 '+duration(average)),node('span','峰值 '+duration(peak)));
+  for (const [value,cls] of [[peak,'trend-line'],[average,'trend-line average']]) {
+    const line = node('div','',cls);
+    line.style.bottom = value/scale*100+'%';
+    trend.append(line);
+  }
+  function select(button,date,text) {
+    selectedTrendDate = date;
+    trend.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-pressed','true');
+    summaryText.textContent = text;
+    drill.hidden = false;
+  }
+  stamps.forEach((stamp,index) => {
+    const seconds = values[index], date = dateOf(stamp);
+    const weekday = '周'+'日一二三四五六'[new Date(date).getUTCDay()];
+    const label = date+' '+weekday+' · '+(seconds?duration(seconds):'无有效活动');
+    const button = node('button','','trend-day'), fill = node('i');
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-pressed','false');
+    if (seconds) fill.style.height = 'max(2px, '+seconds/scale*100+'%)';
+    button.append(fill);
+    button.onclick = () => select(button,date,label);
+    trend.append(button);
+    if (date === selectedTrendDate) select(button,date,label);
+    if (days === 7 || index%5 === 0 || index === days-1) {
+      const tick = node('span',date.slice(5).replace('-','/'),days === 30?'month-date':'');
+      tick.style.gridColumn = index+1;
+      if (days === 7) tick.append(node('br'),document.createTextNode(weekday));
+      axis.append(tick);
+    }
+  });
+  chart.append(key,trend,axis,summary);
+}
+
+function render() {
+  if (!dataset || !byId('date').value) return;
+  const date = byId('date').value;
+  const end = dateStart(date)+day, start = end-days*day;
+  currentView = collectView(start,end);
+  const {raw, groups, combined, original} = currentView;
+  currentView.attention = attentionMetrics(raw);
+  currentView.recovery = recoveryGaps(original,start,days,demoMode ? Date.parse(dataset.now)/1000 : Date.now()/1000);
+  const rawTime = sum(original), effectiveTime = sum(combined);
+  byId('union').textContent = rawTime ? duration(rawTime) : '—';
+  byId('effective').hidden = !preferences.enabled;
+  byId('effective').textContent = '过滤后有效 '+duration(effectiveTime)+' · 去重后减少 '+duration(Math.max(0,rawTime-effectiveTime));
+  renderNoiseStatus();
+  byId('empty').hidden = !!effectiveTime;
+  byId('time-section').hidden = !effectiveTime;
+  byId('results').hidden = !effectiveTime;
+  const cards = byId('cards');
+  cards.hidden = !effectiveTime;
+  byId('attention').hidden = !devices.length;
+  byId('report').disabled = byId('copy-ai').disabled = !devices.length;
+  if (devices.length) renderAttention(raw,start,currentView.attention,currentView.recovery);
+  if (!effectiveTime) {
+    byId('empty-title').textContent = rawTime?'当前时段的记录已全部过滤':'这个时段没有记录';
+    byId('empty-message').textContent = rawTime?'可以关闭过滤或调整忽略列表。'
+      : latestDate?'可切换日期或回到最近有记录的一天。':'本次读取的数据中暂无活动记录。';
+    byId('recent').hidden = !latestDate || (days === 1 && date === latestDate);
+    return;
+  }
+  byId('chart').replaceChildren();
+  byId('chart-title').textContent = days === 1?'设备时间线':'每日活动趋势';
+  byId('chart-note').textContent = days === 1?'点按时间条查看活动明细，可缩放到 4 小时窗口。'
+    : '设备重叠仅算一次。日均按周期内全部日期计算，点按可查看单日用时。';
+  byId('zoom-controls').hidden = days !== 1;
+  byId('detail').hidden = days !== 1;
+  byId('detail').textContent = '点击任意一条时间条查看明细。';
+  byId('rank-hint').hidden = days !== 1;
+  if (days === 1) renderTimeline(start);
+  else renderTrend(start,combined);
+  cards.replaceChildren();
+  for (const {id:key,label,color} of devices) {
+    const rows = groups[key], card = node('div','','card'), dot = node('i','','dot');
+    const cutoff = dataset.groups[key].reduce((latest,event) => Math.max(latest,event[1]),0);
+    dot.style.background = color;
+    card.append(dot,document.createTextNode(label),node('strong',rows.length?duration(sum(rows)):'—'),
+      node('small','最近记录 · '+(cutoff?local(cutoff).slice(5,16).replace('T',' '):'无数据')));
+    cards.append(card);
+  }
+  renderShare();
+  renderRanks();
+}
+
+function rankedTotals(rows) {
+  const totals = new Map();
+  for (const [a,b,name] of rows) totals.set(name,(totals.get(name)||0)+b-a);
+  return [...totals].sort((a,b) => b[1]-a[1]);
+}
+
+function reportSummary(view, periodDays, startDate, endDate) {
+  const apps = combinedApps(view.groups);
+  const appSeconds = sum(apps);
+  const {phones,pickups,brief,interruptions,longest,interruptApps} = view.attention;
+  return {
+    period:periodDays === 1 ? 'Day' : periodDays === 7 ? 'Week' : 'Month',
+    title:(periodDays === 1 ? '今日' : periodDays === 7 ? '本周' : '本月')+'时间流战报',
+    range:startDate === endDate ? endDate : startDate+' 至 '+endDate,
+    endDate,
+    total:duration(sum(view.original)),
+    deviceTimes:devices.map(({id,kind}) => [kind,duration(sum(view.raw[id]))]),
+    topApps:rankedTotals(apps).filter(([name]) => name !== '同时使用不同应用').slice(0,5)
+      .map(([name,seconds]) => ({name,seconds,ratio:seconds/appSeconds})),
+    topSites:rankedTotals(view.web).slice(0,5),
+    pickups:phones.length ? pickups.length+' 次' : '无手机数据',
+    brief:pickups.length ? (brief/pickups.length*100).toFixed(1)+'%' : '—',
+    interruptions:phones.length && desktop ? interruptions.length+' 次' : '无跨端数据',
+    interruptApps,
+    focus:longest ? focusDuration(longest[1]-longest[0]) : '无连续电脑活动',
+    recovery:recoveryLabels(view.recovery,periodDays)
+  };
+}
+
+function selectedSummary() {
+  const endDate = byId('date').value;
+  const startDate = dateOf(dateStart(endDate)-(days-1)*day);
+  return reportSummary(currentView,days,startDate,endDate);
+}
+
+function buildDiagnosisMarkdown(summary) {
+  // Only known public product and site names cross the clipboard boundary verbatim.
+  const publicApps = ['VS Code','Google Chrome','Chrome','Firefox','Safari','Microsoft Edge','Terminal','Notes',
+    'Figma','微信','WeChat','短视频','阅读','社交动态','地图','系统桌面','YouTube','Slack','Notion','Obsidian','ChatGPT'];
+  const publicSites = ['github.com','docs.python.org','youtube.com','developer.mozilla.org','figma.com',
+    'stackoverflow.com','chatgpt.com','google.com','bilibili.com','zhihu.com'];
+  const appAliases = new Map(), siteAliases = new Map();
+  const safeName = (name, known, aliases, label) => {
+    const match = known.find(value => keyOf(value) === keyOf(name));
+    if (match) return match;
+    if (!aliases.has(name)) aliases.set(name,label+' #'+(aliases.size+1));
+    return aliases.get(name);
+  };
+  const appName = name => safeName(name,publicApps,appAliases,'应用');
+  const list = items => items.length ? items.join('、') : '无记录';
+  const deviceUse = summary.deviceTimes.map(([kind,time],index) =>
+    (kind === 'desktop' ? '电脑' : '手机')+' #'+(index+1)+' '+time);
+  return [
+    '## 角色与诊断准则',
+    '你是我的个人注意力诊断伙伴。请保持客观、不评判、不说教。',
+    '- 不要把多窗口 AI 或编码中的高频切换判为不专注，也不要把微信或视频网站一刀切判为摸鱼。仅凭用时无法判断活动目的。',
+    '- 结合白天零屏幕恢复空档和用电脑时被手机打断的情况，指出有数据依据的观察。遇到缺失记录时明确说明。',
+    '- 最后只给出 **1 个下周最容易落地的最小微调动作**。',
+    '',
+    '## 当前周期脱敏数据摘要'+(demoMode ? '（示例数据）' : ''),
+    '- 统计周期与日期：'+summary.period+' · '+summary.range,
+    '- 跨设备去重总时长（原始）：'+summary.total,
+    '- 各设备用时（原始）：'+list(deviceUse),
+    '- Top 应用：'+list(summary.topApps.map(({name,seconds}) => appName(name)+' '+duration(seconds))),
+    '- Top 网站：'+list(summary.topSites.map(([name,seconds]) =>
+      safeName(name,publicSites,siteAliases,'网站')+' '+duration(seconds))),
+    '- 摸手机总次数：'+summary.pickups+' · <1 分钟短看占比 '+summary.brief,
+    '- 用电脑时被手机打断次数：'+summary.interruptions+' · Top 5 打断 App：'
+      +list(summary.interruptApps.map(([name,{count}]) => appName(name)+' '+count+' 次')),
+    '- 最长连续专注：'+summary.focus,
+    '- 白天零屏幕恢复空档（07:00–23:00，连续 ≥20 分钟）：'+summary.recovery.join(' · ')
+  ].join('\n');
+}
+
+function drawReport(canvas, summary, hideApps) {
+  const ctx = canvas.getContext('2d');
+  const ink = '#173e31', muted = '#456558';
+  function box(x,y,w,h,r,color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,r);
+    ctx.fill();
+  }
+  function label(value,x,y,size,color,weight=500,width) {
+    ctx.fillStyle = color;
+    ctx.font = weight+' '+size+'px system-ui, sans-serif';
+    if (width) {
+      let characters = [...value];
+      if (ctx.measureText(value).width > width) {
+        while (characters.length && ctx.measureText(characters.join('')+'…').width > width) characters.pop();
+        value = characters.join('')+'…';
+      }
+    }
+    ctx.fillText(value,x,y);
+  }
+  ctx.fillStyle = '#edf3e8';
+  ctx.fillRect(0,0,1080,1440);
+  box(56,56,968,290,32,'#143e31');
+  label(demoMode ? 'TIMEFLOW  /  示例数据' : 'TIMEFLOW',94,122,24,'#b8dfca',700);
+  label(summary.title,94,219,70,'#fff',750);
+  label(summary.range,96,286,32,'#d0eadc');
+
+  const metrics = [
+    ['跨端去重总时长',summary.total,'原始屏幕活动'],
+    ['最长连续专注',summary.focus,'电脑原始活动'],
+    ['摸手机次数与电脑打断',summary.pickups,'电脑使用期间打断 '+summary.interruptions],
+    ['白天零屏幕恢复空档',...summary.recovery]
+  ];
+  metrics.forEach(([title,value,detail],i) => {
+    const x = 56+(i%2)*490, y = 374+Math.floor(i/2)*195;
+    box(x,y,478,180,23,'#fbfdf8');
+    label(title,x+26,y+45,27,muted,650);
+    label(value,x+26,y+105,38,ink,740,426);
+    label(detail,x+26,y+147,20,muted,500,426);
+  });
+
+  box(56,769,968,529,27,'#fbfdf8');
+  label('Top 3 应用占比',88,835,36,ink,700);
+  if (!summary.topApps.length) label('此周期无应用活动',88,925,28,muted);
+  summary.topApps.slice(0,3).forEach(({name,ratio},i) => {
+    const y = 918+i*125;
+    label(hideApps ? 'App #'+(i+1) : name,88,y,30,ink,650,700);
+    ctx.textAlign = 'right';
+    label((ratio*100).toFixed(1)+'%',992,y,30,ink,700);
+    ctx.textAlign = 'left';
+    box(88,y+22,904,16,8,'#e0ebdf');
+    if (ratio) box(88,y+22,904*ratio,16,8,'#237956');
+  });
+  label('TimeFlow Dashboard · 100% Local',56,1375,25,muted,650);
+}
+
+function renderShare() {
+  if (!currentView) return;
+  const device = byId('device-share').value;
+  byId('share-note').textContent = device === 'all'
+    ? '占比按跨设备去重后的用时计算。同一应用重叠只算一次，同时使用不同应用的时段单列。'
+    : '占比以所选设备的统计用时为分母。';
+  share(device === 'all'?combinedApps(currentView.groups):currentView.groups[device]);
+}
+
+function renderNoiseStatus() {
+  byId('noise-status').textContent = !preferences.enabled?'过滤已关闭 · 显示全部记录'
+    : currentView ? '过滤已开启 · 已忽略 '+currentView.removed.length+' 条时段 · '+duration(sum(currentView.removed))+'（按设备累计）'
+    : '过滤已开启';
+}
+
+function savePreferences() {
+  try {
+    if (!demoMode) localStorage.setItem(storageKey,JSON.stringify(preferences));
+  } catch {
+    byId('ignore-status').textContent = '本机存储不可用，此次修改仅在当前页面生效。';
+  }
+  renderNoiseStatus();
+  render();
+}
+
+function renderIgnoreList() {
+  const items = byId('ignore-items');
+  items.replaceChildren();
+  for (const name of preferences.custom) {
+    const remove = node('button',name+' ×');
+    remove.setAttribute('aria-label','移除忽略项 '+name);
+    remove.onclick = () => {
+      preferences.custom = preferences.custom.filter(item => item !== name);
+      byId('ignore-status').textContent = '已移除 '+name;
+      renderIgnoreList();
+      byId('ignore-name').focus();
+      savePreferences();
+    };
+    items.append(remove);
+  }
+}
+
+function updateDateButtons() {
+  const date = byId('date');
+  byId('previous').disabled = !date.value;
+  byId('today').disabled = !date.max;
+  byId('next').disabled = !date.value || date.value >= date.max;
+}
+
+function setDate(value, period = days) {
+  const date = byId('date');
+  date.value = value > date.max ? date.max : value;
+  days = period;
+  selectedTrendDate = null;
+  highlight = null;
+  document.querySelectorAll('[data-days]').forEach(button => {
+    button.setAttribute('aria-pressed',Number(button.dataset.days) === days);
+  });
+  updateDateButtons();
+  render();
+}
+
+function acceptSnapshot(next) {
+  const first = !dataset;
+  const date = byId('date');
+  const oldMax = date.max;
+  const oldNow = dataset?.now;
+  const nextSignature = JSON.stringify([next.meta,next.groups]);
+  const changed = signature !== nextSignature;
+  dataset = next;
+  signature = nextSignature;
+  devices = next.meta.devices;
+  desktop = devices.find(device => device.kind === 'desktop');
+  byId('timezone-name').textContent = '· '+next.meta.timezone_name;
+  date.max = dateOf(Date.parse(next.now)/1000);
+  if (!date.value || date.value > date.max) date.value = date.max;
+  if (changed) {
+    const select = byId('device-share'), selected = select.value;
+    select.replaceChildren(new Option('全部设备','all'),
+      ...devices.map(({id,label}) => new Option(label,id)));
+    select.value = devices.some(({id}) => id === selected) ? selected : 'all';
+    const groups = next.groups, afk = normalize(groups.afk);
+    const latest = devices.reduce((cutoff,{id}) => {
+      const rows = id === desktop?.id ? activeDesktop(normalize(groups[id]),afk) : groups[id];
+      return rows.reduce((last,[a,b]) => b > a ? Math.max(last,b) : last,cutoff);
+    },0);
+    latestDate = latest ? dateOf(latest-.001) : null;
+  }
+  updateDateButtons();
+  byId('demo-entry').hidden = true;
+  if (first || changed || oldMax !== date.max || oldNow !== next.now) render();
+}
+
+async function requestSnapshot(path, options) {
+  const response = await fetch(path,options);
+  if (response.status === 204) return null;
+  if (!response.ok) throw Error('Data unavailable');
+  return response.json();
+}
+
+const state = byId('state');
+let refreshing = false, refreshSucceeded = false, refreshFailed = false;
+function showSyncState() {
+  state.dataset.syncing = refreshing;
+  if (refreshing) state.textContent = '后台同步中…';
+  else if (refreshFailed) state.textContent = dataset?'同步失败 · 正在显示本机快照':'无法读取 ActivityWatch，请确认桌面端正在运行后重试';
+  else if (dataset) state.textContent = dataset.phone_import_failed
+    ? '手机导入未全部成功，请刷新重试'
+    : '读取于 '+local(Date.parse(dataset.now)/1000).slice(11,16)+' · '+dataset.meta.timezone_name;
+  if (refreshFailed && !dataset) showDemoEntry();
+}
+
+function showDemoEntry() {
+  byId('empty').hidden = false;
+  byId('empty-title').textContent = '暂无可用的本机快照';
+  byId('empty-message').textContent = '可用示例数据体验完整看板。';
+  byId('demo-entry').hidden = false;
+}
+
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  byId('refresh').disabled = true;
+  showSyncState();
+  try {
+    acceptSnapshot(await requestSnapshot('/refresh',{method:'POST'}));
+    refreshSucceeded = true;
+    refreshFailed = false;
+  } catch {
+    refreshFailed = true;
+  } finally {
+    refreshing = false;
+    byId('refresh').disabled = false;
+    showSyncState();
+  }
+}
+
+async function loadSnapshot() {
+  try {
+    const cached = await requestSnapshot('/snapshot');
+    if (cached && !refreshSucceeded) acceptSnapshot(cached);
+    showSyncState();
+  } catch {
+    // The concurrent refresh can still provide the first snapshot.
+  }
+}
+
+byId('default-ignores').textContent = defaultIgnores.join('、');
+byId('filter-noise').checked = preferences.enabled;
+byId('filter-noise').onchange = event => {
+  preferences.enabled = event.target.checked;
+  highlight = null;
+  savePreferences();
+};
+byId('ignore-form').onsubmit = event => {
+  event.preventDefault();
+  const input = byId('ignore-name'), name = input.value.trim();
+  if (!name) return;
+  if (defaultIgnoreKeys.includes(keyOf(name)) || preferences.custom.some(item => keyOf(item) === keyOf(name))) {
+    byId('ignore-status').textContent = '列表中已有此项。';
+    return;
+  }
+  preferences.custom.push(name);
+  input.value = '';
+  byId('ignore-status').textContent = '已添加 '+name;
+  highlight = null;
+  renderIgnoreList();
+  savePreferences();
+};
+renderIgnoreList();
+renderNoiseStatus();
+
+document.querySelectorAll('[data-days]').forEach(button => {
+  button.onclick = () => setDate(byId('date').value,Number(button.dataset.days));
+});
+byId('date').onchange = event => setDate(event.target.value || byId('date').max);
+byId('previous').onclick = () => setDate(dateOf(dateStart(byId('date').value)-day));
+byId('today').onclick = () => setDate(byId('date').max);
+byId('next').onclick = () => setDate(dateOf(dateStart(byId('date').value)+day));
+byId('recent').onclick = () => setDate(latestDate,1);
+byId('zoom').onchange = render;
+byId('device-share').onchange = renderShare;
+byId('rank-search').oninput = renderRanks;
+byId('refresh').onclick = refresh;
+
+function toggleDemo() {
+  const url = new URL(location.href);
+  if (demoMode) url.searchParams.delete('demo');
+  else url.searchParams.set('demo','1');
+  location.assign(url.href);
+}
+
+byId('demo-toggle').onclick = byId('demo-entry').onclick = toggleDemo;
+
+const reportDialog = byId('report-dialog'), copyDialog = byId('copy-dialog');
+for (const dialog of [reportDialog,copyDialog]) {
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const {left,right,top,bottom} = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) dialog.close();
+  };
+}
+const reportCanvas = byId('report-canvas');
+let previewSummary;
+function updateReportPreview() {
+  drawReport(reportCanvas,previewSummary,byId('hide-apps').checked);
+}
+byId('report').onclick = () => {
+  previewSummary = selectedSummary();
+  updateReportPreview();
+  reportDialog.showModal();
+};
+byId('hide-apps').onchange = updateReportPreview;
+byId('download-report').onclick = () => {
+  const link = document.createElement('a');
+  link.download = 'timeflow-report-'+previewSummary.endDate+'.png';
+  link.href = reportCanvas.toDataURL('image/png');
+  link.click();
+};
+byId('copy-ai').onclick = async () => {
+  const markdown = buildDiagnosisMarkdown(selectedSummary());
+  const status = byId('action-status');
+  status.textContent = '';
+  try {
+    await navigator.clipboard.writeText(markdown);
+    status.textContent = '已复制 AI 诊断提示词';
+  } catch {
+    const field = byId('copy-text');
+    field.value = markdown;
+    if (!copyDialog.open) copyDialog.showModal();
+    field.focus();
+    field.select();
+  }
+};
+
+if (demoMode) {
+  byId('mode-pill').textContent = '在线演示模式 · 示例数据';
+  byId('demo-toggle').textContent = '退出演示';
+  byId('refresh').hidden = true;
+  state.textContent = '30 天示例记录';
+  acceptSnapshot(generateDemo());
+} else if (location.protocol === 'file:') {
+  byId('refresh').hidden = true;
+  state.textContent = '静态页面';
+  showDemoEntry();
+} else {
+  loadSnapshot();
+  refresh();
+}
+</script>
+</body>
+</html>
